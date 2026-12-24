@@ -1,105 +1,128 @@
+<!-- readme 1: written by `crate-package-standard readme generate --write`; change what it is made from, not this file -->
 # honest_shamir
 
-Shamir secret sharing over GF(2^8), on the [`honest`](https://crates.io/crates/honest)
-field. Plain bytes in, plain bytes out.
+Shamir secret sharing over GF(2^8).
 
-A secret of any length is split into `n` shares so that any `k` of them
-rebuild it and any `k − 1` reveal nothing. Each byte of the secret is the
-constant term of its own random polynomial of degree `k − 1`; share `i`
-holds every polynomial evaluated at `x = i`. Shares are the length of the
-secret and `n` is at most 255.
+| | |
+| --- | --- |
+| Kind | library |
+| Version | 0.1.1 |
+| Minimum Rust | 1.70 |
+| `no_std` | yes, needs `alloc` |
+| Unsafe code | forbidden: `#![forbid(unsafe_code)]` |
+| Dependencies | `honest`, `rand_core`, `zeroize` |
+| Categories | cryptography, no-std |
+| Documentation | <https://docs.rs/honest_shamir> |
 
-```rust
-use honest_shamir::{split, reconstruct, refresh, Threshold};
+## Use
 
-let threshold = Threshold::new(3, 5).unwrap();
-let mut shares = split(b"the key to the archive", threshold).unwrap();
-
-// any three shares rebuild the secret; order does not matter
-let some = [shares[4].clone(), shares[0].clone(), shares[2].clone()];
-assert_eq!(reconstruct(&some, threshold).unwrap(), b"the key to the archive");
-
-// fewer than three is refused
-assert!(reconstruct(&shares[..2], threshold).is_err());
-
-// re-randomize: same secret, new shares, the old ones no longer combine with them
-refresh(&mut shares, threshold).unwrap();
-assert_eq!(reconstruct(&shares[1..4], threshold).unwrap(), b"the key to the archive");
+```toml
+[dependencies]
+honest_shamir = "0.1.1"
 ```
 
-`split` and `refresh` use the operating system's generator (feature
-`os-rng`, on by default). `split_with` and `refresh_with` take any
-`rand_core::TryCryptoRng`, for hosts that bring their own randomness or
-for reproducible fixtures.
+## Example
 
-## What is checked, and what is not
-
-- A `Threshold` needs `2 <= k <= n`. A 1-of-`n` split would hand the secret
-  itself to every holder, so it is refused.
-- Share sets are checked for distinct, non-zero indexes and equal lengths.
-- `refresh` needs at least `k` shares, because fewer could never be combined
-  again. When it is refused, or the generator fails, the shares are unchanged.
-- Shares are **not** authenticated. A wrong or tampered share rebuilds a
-  wrong secret without complaint. Keep a digest beside the shares, or let
-  the AEAD tag on whatever the secret unlocks be the check.
-- The bytes of a `Share` are zeroized on drop and never printed by `Debug`;
-  the coefficient buffers used during a split are zeroized too. The secret
-  you pass in and the `Vec<u8>` you get back are yours to scrub. The
-  `classified_shamir` crate does that part with `classified` containers.
-
-The arithmetic does not branch on secret values: `honest::Gf256` multiplies
-by masks and shifts, and the Lagrange basis depends only on the share
-indexes, which are public.
-
-Refusals are `ShamirError`s that name the numbers:
+`examples/threshold.rs`:
 
 ```rust
+//! A secret split 3-of-5: three shares give it back, two are refused.
+//!
+//! `cargo run --example threshold`
+
 use honest_shamir::{reconstruct, split, ShamirError, Threshold};
 
-let threshold = Threshold::new(3, 5).unwrap();
-let shares = split(b"the key to the archive", threshold).unwrap();
+fn main() -> Result<(), ShamirError> {
+    let threshold = Threshold::new(3, 5)?;
+    let shares = split(b"the key to the archive", threshold)?;
+    println!(
+        "{} shares of {} bytes",
+        shares.len(),
+        shares[0].bytes().len()
+    );
 
-let refused = reconstruct(&shares[..2], threshold).unwrap_err();
-assert_eq!(refused, ShamirError::TooFewShares { required: 3, provided: 2 });
-assert_eq!(refused.to_string(), "too few shares: 2 provided, 3 required");
+    // Any three, in any order.
+    let some = [shares[4].clone(), shares[0].clone(), shares[2].clone()];
+    let secret = reconstruct(&some, threshold)?;
+    println!("rebuilt: {}", String::from_utf8_lossy(&secret));
 
-let twice = [shares[0].clone(), shares[0].clone(), shares[1].clone()];
-assert_eq!(reconstruct(&twice, threshold).unwrap_err().to_string(), "two shares carry index 1");
+    if let Err(refused) = reconstruct(&shares[..2], threshold) {
+        println!("refused: {refused}");
+    }
+    if let Err(refused) = Threshold::new(1, 5) {
+        println!("refused: {refused}");
+    }
+    Ok(())
+}
 ```
 
-Two mistakes are **not** noticed and rebuild a wrong secret: shares of two
-different splits in one set, and a threshold lower than the one of the split.
+`cargo run --example threshold` prints:
 
-With the feature `liaise` (off by default, needs Rust 1.85) `ShamirError` implements
-[`liaise::Liaise`](https://crates.io/crates/liaise): a stable code such as
-`HSHM0001`, the facts as separate values, and a help text.
+```text
+5 shares of 22 bytes
+rebuilt: the key to the archive
+refused: too few shares: 2 provided, 3 required
+refused: invalid threshold 1-of-5: need 2 <= required <= total
+```
 
-## Specification
+## Features
 
-No RFC or NIST publication specifies Shamir's scheme for byte strings.
-[docs/STANDARDS.md](docs/STANDARDS.md) specifies this one exactly: the field
-(FIPS 197, section 4), what a share is, the order of the random bytes, the order
-of the checks, and known answers. A test holds a second implementation, written
-from that text, against the package. Packages that use another polynomial for
-the field make shares that do not combine with these, and nothing notices it.
+| Feature | Turns on |
+| --- | --- |
+| `liaise` | the dependency `liaise` |
+| `os-rng` (default) | `rand_core/os_rng` |
+| `std` (default) |  |
 
-## API
+## Public items
 
-| item | does |
-|---|---|
-| `Threshold::new(k, n)` | the policy; `required()` and `total()` read it back |
-| `split(secret, t)` / `split_with(secret, t, rng)` | `n` shares |
-| `reconstruct(shares, t)` | the secret from the first `k` shares |
-| `refresh(shares, t)` / `refresh_with(shares, t, rng)` | new shares for the same secret |
-| `Share::new(index, bytes)` | a share received from elsewhere; `index()`, `bytes()`, `into_bytes()` |
+| Kind | Names |
+| --- | --- |
+| Structs | `Share`, `Threshold` |
+| Enums | `ShamirError` |
+| Functions | `reconstruct`, `refresh` (feature `os-rng`), `refresh_with`, `split` (feature `os-rng`), `split_with` |
+| From other crates | `rand_core` |
 
-`no_std` with `alloc` when the `std` feature is off.
+## Errors
 
-## Releasing
+| Type | Variants |
+| --- | --- |
+| `ShamirError` | `InvalidThreshold`, `EmptySecret`, `EmptyShare`, `ZeroIndex`, `DuplicateIndex`, `TooFewShares`, `LengthMismatch`, `Randomness` |
 
-Bump `version` in Cargo.toml, add a dated `## <version> (YYYY-MM-DD)` entry to CHANGELOG.md, and push to
-`main`. CI (.github/workflows/ci.yml) runs the tests and clippy, then publishes that version to crates.io.
+## Diagnostic codes
+
+| Code | Message or slug |
+| --- | --- |
+| `HSHM0001` |  |
+| `HSHM0002` |  |
+| `HSHM0003` |  |
+| `HSHM0004` |  |
+| `HSHM0005` |  |
+| `HSHM0006` |  |
+| `HSHM0007` |  |
+| `HSHM0008` |  |
+
+## Guarantees
+
+| Guarantee | Held by |
+| --- | --- |
+| Any three of five shares give the secret back. | `tests/shamir.rs::every_three_of_five_rebuilds_the_secret` |
+| Fewer shares than the threshold are refused. | `tests/shamir.rs::fewer_shares_than_the_threshold_is_refused` |
+| Refreshed shares give the secret and do not combine with the old ones. | `tests/shamir.rs::refreshed_shares_rebuild_the_secret_but_do_not_mix_with_old_ones` |
+
+## Limitations
+
+- Shares are not authenticated: a wrong share gives a wrong secret, and nothing says so.
+- The secret passed in and the bytes given back are the caller's to clear; `classified_shamir` does it.
+
+## More examples
+
+- `cargo run --example split --features os-rng`
+
+## Documents
+
+- [CHANGELOG.md](CHANGELOG.md)
+- [GUIDE.md](GUIDE.md): Guide to honest_shamir
 
 ## License
 
-MIT OR Apache-2.0.
+MIT OR Apache-2.0: [LICENSE-APACHE](LICENSE-APACHE), [LICENSE-MIT](LICENSE-MIT)
