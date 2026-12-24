@@ -1,0 +1,18 @@
+readme {
+  example "threshold"
+  failure "threshold"
+  guarantee {
+    text "Any three of five shares give the secret back."
+    test "tests/shamir.rs::every_three_of_five_rebuilds_the_secret"
+  }
+  guarantee {
+    text "Fewer shares than the threshold are refused."
+    test "tests/shamir.rs::fewer_shares_than_the_threshold_is_refused"
+  }
+  guarantee {
+    text "Refreshed shares give the secret and do not combine with the old ones."
+    test "tests/shamir.rs::refreshed_shares_rebuild_the_secret_but_do_not_mix_with_old_ones"
+  }
+  limitation "Shares are not authenticated: a wrong share gives a wrong secret, and nothing says so."
+  limitation "The secret passed in and the bytes given back are the caller's to clear; `classified_shamir` does it."
+}
