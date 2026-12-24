@@ -4,6 +4,7 @@ use honest_shamir::ShamirError;
 use liaise::{ErrorRegistry, Liaise};
 
 /// Every variant with its code, slug and evidence, written down here and not read from the crate.
+#[allow(clippy::type_complexity)] // one row of the table: error, number, slug, facts
 fn check<E: Liaise + ErrorRegistry + std::fmt::Display>(expected: &[(E, u16, &str, &[(&str, &str)])]) {
     let codes: Vec<u16> = expected.iter().map(|e| e.1).collect();
     assert_eq!(E::ALL_CODES, codes, "every code and no other");
