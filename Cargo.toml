@@ -29,6 +29,8 @@ liaise = { version = "0.2.5", default-features = false, optional = true }
 
 [dev-dependencies]
 rand_chacha = "0.9"
+# the laws behind tests/contracts.rs; a version when it is released
+test-spec-contract = { path = "../test-spec/crates/test-spec-contract" }
 
 [[example]]
 name = "split"
