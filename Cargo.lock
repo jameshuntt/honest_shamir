@@ -83,7 +83,6 @@ dependencies = [
  "liaise",
  "rand_chacha",
  "rand_core",
- "test-spec-contract",
  "zeroize",
 ]
 
@@ -208,10 +207,6 @@ dependencies = [
  "quote",
  "unicode-ident",
 ]
-
-[[package]]
-name = "test-spec-contract"
-version = "0.1.0"
 
 [[package]]
 name = "typenum"
