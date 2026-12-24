@@ -13,3 +13,5 @@
   step in the source names its section, and a second implementation in the tests agrees.
 - Feature `liaise`: the codes `HSHM0001` and up, with their facts and a help text, for `ShamirError`. Off by
   default; it needs Rust 1.85.
+- `#![no_std]` in every build, with `extern crate std` under the feature `std`. Nothing a caller
+  sees changes.

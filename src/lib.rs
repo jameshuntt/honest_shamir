@@ -36,11 +36,13 @@
 //!
 //! `no_std` with `alloc` when the `std` feature is off.
 
-#![cfg_attr(not(feature = "std"), no_std)]
+#![no_std]
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
 extern crate alloc;
+#[cfg(feature = "std")]
+extern crate std;
 
 #[cfg(feature = "liaise")]
 mod diagnostics;
