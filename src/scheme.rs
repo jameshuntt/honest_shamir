@@ -59,10 +59,8 @@ pub fn split(secret: &[u8], threshold: Threshold) -> Result<Vec<Share>, ShamirEr
 /// so verify the result (a digest kept beside the shares, an AEAD tag on
 /// what the secret unlocks) before trusting it.
 pub fn reconstruct(shares: &[Share], threshold: Threshold) -> Result<Vec<u8>, ShamirError> {
+    check_count(shares, threshold)?;
     let required = usize::from(threshold.required());
-    if shares.len() < required {
-        return Err(ShamirError::TooFewShares { required: threshold.required(), provided: shares.len() });
-    }
     let selected = &shares[..required];
     validate_set(selected)?;
 
@@ -89,15 +87,26 @@ pub fn reconstruct(shares: &[Share], threshold: Threshold) -> Result<Vec<u8>, Sh
 /// polynomial, which leaves the secret alone and changes every share. All
 /// shares that are meant to keep working must be refreshed together: any
 /// share left out stops combining with the refreshed ones. `threshold` is
-/// the policy the shares were split with.
+/// the policy the shares were split with; a higher or lower `required` is not
+/// noticed, and shares refreshed with a higher one need that many to rebuild
+/// the secret.
+///
+/// Fewer shares than `threshold.required()` are refused with
+/// [`ShamirError::TooFewShares`]: they would combine with no other share
+/// afterwards, and the secret could not be rebuilt from them. After any error,
+/// also of the generator, the shares are as they were.
 pub fn refresh_with<R: TryCryptoRng + ?Sized>(
     shares: &mut [Share],
     threshold: Threshold,
     rng: &mut R,
 ) -> Result<(), ShamirError> {
+    check_count(shares, threshold)?;
     validate_set(shares)?;
     let required = usize::from(threshold.required());
     let len = shares[0].len();
+    // Worked on beside the shares and put in their place at the end, so that a generator that
+    // fails halfway leaves the shares alone. Whichever copy is given up is zeroized.
+    let mut fresh: Vec<Share> = shares.to_vec();
 
     let mut coeffs: Zeroizing<Vec<Gf256>> = Zeroizing::new(vec![Gf256::ZERO; required]);
     let mut random: Zeroizing<Vec<u8>> = Zeroizing::new(vec![0u8; required - 1]);
@@ -107,13 +116,14 @@ pub fn refresh_with<R: TryCryptoRng + ?Sized>(
         for (coefficient, &r) in coeffs[1..].iter_mut().zip(random.iter()) {
             *coefficient = Gf256(r);
         }
-        for share in shares.iter_mut() {
+        for share in fresh.iter_mut() {
             let x = Gf256(share.index());
             let delta = evaluate(&coeffs, x);
             let byte = &mut share.bytes_mut()[position];
             *byte = Gf256(*byte).add(delta).0;
         }
     }
+    shares.swap_with_slice(&mut fresh);
     Ok(())
 }
 
@@ -128,11 +138,17 @@ fn x_of(share_position: usize) -> Gf256 {
     Gf256((share_position + 1) as u8)
 }
 
+fn check_count(shares: &[Share], threshold: Threshold) -> Result<(), ShamirError> {
+    let required = threshold.required();
+    if shares.len() < usize::from(required) {
+        return Err(ShamirError::TooFewShares { required, provided: shares.len() });
+    }
+    Ok(())
+}
+
+/// `shares` is not empty: `check_count` comes first, and a threshold is at least 2.
 fn validate_set(shares: &[Share]) -> Result<(), ShamirError> {
-    let Some(first) = shares.first() else {
-        return Err(ShamirError::TooFewShares { required: 2, provided: 0 });
-    };
-    let expected = first.len();
+    let expected = shares[0].len();
     if expected == 0 {
         return Err(ShamirError::EmptyShare);
     }
