@@ -18,11 +18,14 @@ default = ["std", "os-rng"]
 std = []
 # `split` and `refresh` without passing a generator: the operating system's.
 os-rng = ["rand_core/os_rng"]
+# Codes, facts and help texts for the errors (`HSHM0001` ..) through `liaise`. Needs Rust 1.85.
+liaise = ["dep:liaise"]
 
 [dependencies]
 honest = { version = "0.2.0", path = "../honest", default-features = false }
 rand_core = "0.9"
 zeroize = "1.8"
+liaise = { version = "0.2.5", default-features = false, optional = true }
 
 [dev-dependencies]
 rand_chacha = "0.9"
@@ -30,3 +33,7 @@ rand_chacha = "0.9"
 [[example]]
 name = "split"
 required-features = ["os-rng"]
+
+[[test]]
+name = "diagnostics"
+required-features = ["liaise"]

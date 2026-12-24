@@ -39,6 +39,8 @@
 
 extern crate alloc;
 
+#[cfg(feature = "liaise")]
+mod diagnostics;
 mod error;
 mod scheme;
 mod share;

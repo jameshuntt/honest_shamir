@@ -46,7 +46,10 @@ jobs:
         if: matrix.rust != 'stable'
         run: CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS=fallback cargo +stable generate-lockfile
       - name: Test
-        run: cargo test --workspace --all-features
+        # the feature `liaise` needs Rust 1.85, more than this crate
+        run: |
+          if [ "${{ matrix.rust }}" = stable ]; then features=--all-features; else features="--features std,os-rng"; fi
+          cargo test --workspace $features
 
   clippy:
     runs-on: ubuntu-latest

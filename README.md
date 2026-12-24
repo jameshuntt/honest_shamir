@@ -70,6 +70,10 @@ assert_eq!(reconstruct(&twice, threshold).unwrap_err().to_string(), "two shares 
 Two mistakes are **not** noticed and rebuild a wrong secret: shares of two
 different splits in one set, and a threshold lower than the one of the split.
 
+With the feature `liaise` (off by default, needs Rust 1.85) `ShamirError` implements
+[`liaise::Liaise`](https://crates.io/crates/liaise): a stable code such as
+`HSHM0001`, the facts as separate values, and a help text.
+
 ## API
 
 | item | does |

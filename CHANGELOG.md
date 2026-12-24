@@ -9,3 +9,5 @@
 - `TooFewShares` for an empty refresh names the threshold's own number; it said 2 for every
   threshold.
 - A split that is given up because the generator failed zeroizes the shares it had begun.
+- Feature `liaise`: the codes `HSHM0001` and up, with their facts and a help text, for `ShamirError`. Off by
+  default; it needs Rust 1.85.
