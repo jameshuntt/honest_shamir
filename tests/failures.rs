@@ -141,3 +141,31 @@ fn nothing_of_the_shares_or_the_secret_is_left_in_freed_memory() {
     });
     assert_eq!(given_up, 0);
 }
+
+#[test]
+fn shares_that_differ_twice_in_the_same_way_are_not_equal() {
+    let share = |bytes: &[u8]| Share::new(1, bytes.to_vec()).unwrap();
+    // The two differences are equal, so they would cancel if they were added up.
+    assert_ne!(share(&[0, 0]), share(&[1, 1]));
+    assert_ne!(share(&[5, 9, 5]), share(&[6, 9, 6]));
+    assert_eq!(share(&[5, 9, 5]), share(&[5, 9, 5]));
+}
+
+#[test]
+fn a_share_is_empty_only_after_it_was_zeroized() {
+    use zeroize::Zeroize;
+    let mut share = Share::new(3, vec![7; 4]).unwrap();
+    assert!(!share.is_empty());
+    share.zeroize();
+    assert!(share.is_empty() && share.bytes().is_empty());
+    assert_eq!(share.index(), 3);
+}
+
+#[cfg(feature = "os-rng")]
+#[test]
+fn a_refresh_from_the_operating_system_changes_every_share() {
+    let mut shares = honest_shamir::split(&[0; 32], t(2, 3)).unwrap();
+    let before = shares.clone();
+    honest_shamir::refresh(&mut shares, t(2, 3)).unwrap();
+    assert!(shares.iter().zip(&before).all(|(a, b)| a != b));
+}
