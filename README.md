@@ -74,6 +74,15 @@ With the feature `liaise` (off by default, needs Rust 1.85) `ShamirError` implem
 [`liaise::Liaise`](https://crates.io/crates/liaise): a stable code such as
 `HSHM0001`, the facts as separate values, and a help text.
 
+## Specification
+
+No RFC or NIST publication specifies Shamir's scheme for byte strings.
+[docs/STANDARDS.md](docs/STANDARDS.md) specifies this one exactly: the field
+(FIPS 197, section 4), what a share is, the order of the random bytes, the order
+of the checks, and known answers. A test holds a second implementation, written
+from that text, against the package. Packages that use another polynomial for
+the field make shares that do not combine with these, and nothing notices it.
+
 ## API
 
 | item | does |

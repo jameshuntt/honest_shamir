@@ -31,6 +31,9 @@
 //! has no OS generator can pass its own; with the `os-rng` feature (on by
 //! default) [`split`] and [`refresh`] use the operating system's.
 //!
+//! No standard specifies this scheme. `docs/STANDARDS.md` does, step by step, with known answers;
+//! the comments in the source name its sections (S1 to S6).
+//!
 //! `no_std` with `alloc` when the `std` feature is off.
 
 #![cfg_attr(not(feature = "std"), no_std)]

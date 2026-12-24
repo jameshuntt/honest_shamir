@@ -26,7 +26,13 @@ pub struct Threshold {
 
 impl Threshold {
     /// A `required`-of-`total` policy.
+    ///
+    /// Standard: none; `docs/STANDARDS.md`, S2.
+    ///
+    /// Test: `standards.rs::s2_and_s3_the_policy_and_the_share`,
+    /// `failures.rs::every_threshold_of_small_share_counts_and_the_limits_are_accepted_or_refused_as_written`.
     pub const fn new(required: u8, total: u8) -> Result<Self, ShamirError> {
+        // S2: 2 ≤ k ≤ n, and n ≤ 255 because it is a byte
         if required < 2 || required > total {
             return Err(ShamirError::InvalidThreshold { required, total });
         }
@@ -34,11 +40,19 @@ impl Threshold {
     }
 
     /// How many shares rebuild the secret, `k`.
+    ///
+    /// Standard: none; `docs/STANDARDS.md`, S2.
+    ///
+    /// Test: `standards.rs::s2_and_s3_the_policy_and_the_share`.
     pub const fn required(self) -> u8 {
         self.required
     }
 
     /// How many shares are made, `n`.
+    ///
+    /// Standard: none; `docs/STANDARDS.md`, S2.
+    ///
+    /// Test: `standards.rs::s2_and_s3_the_policy_and_the_share`.
     pub const fn total(self) -> u8 {
         self.total
     }

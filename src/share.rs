@@ -19,7 +19,12 @@ pub struct Share {
 impl Share {
     /// A share received from elsewhere. The index must be non-zero and the
     /// bytes non-empty; rejected bytes are zeroized before the error returns.
+    ///
+    /// Standard: none; `docs/STANDARDS.md`, S3.
+    ///
+    /// Test: `standards.rs::s2_and_s3_the_policy_and_the_share`.
     pub fn new(index: u8, mut bytes: Vec<u8>) -> Result<Self, ShamirError> {
+        // S3: the value at 0 is the secret
         if index == 0 {
             bytes.zeroize();
             return Err(ShamirError::ZeroIndex);
@@ -36,11 +41,19 @@ impl Share {
     }
 
     /// The x coordinate, `1..=255`.
+    ///
+    /// Standard: none; `docs/STANDARDS.md`, S3.
+    ///
+    /// Test: `standards.rs::s2_and_s3_the_policy_and_the_share`.
     pub fn index(&self) -> u8 {
         self.index
     }
 
     /// The share's bytes, one per byte of the secret.
+    ///
+    /// Standard: none; `docs/STANDARDS.md`, S3.
+    ///
+    /// Test: `standards.rs::s2_and_s3_the_policy_and_the_share`.
     pub fn bytes(&self) -> &[u8] {
         &self.bytes
     }
@@ -50,16 +63,28 @@ impl Share {
     }
 
     /// How many bytes the share holds, which is the length of the secret.
+    ///
+    /// Standard: none; `docs/STANDARDS.md`, S3.
+    ///
+    /// Test: `standards.rs::s2_and_s3_the_policy_and_the_share`.
     pub fn len(&self) -> usize {
         self.bytes.len()
     }
 
     /// Always false: a share is never built empty.
+    ///
+    /// Standard: none; `docs/STANDARDS.md`, S3.
+    ///
+    /// Test: `failures.rs::a_share_is_empty_only_after_it_was_zeroized`.
     pub fn is_empty(&self) -> bool {
         self.bytes.is_empty()
     }
 
     /// Take the bytes out. The caller owns them and their zeroization now.
+    ///
+    /// Standard: none; `docs/STANDARDS.md`, S3.
+    ///
+    /// Test: `standards.rs::s2_and_s3_the_policy_and_the_share`.
     pub fn into_bytes(mut self) -> Vec<u8> {
         core::mem::take(&mut self.bytes)
     }
