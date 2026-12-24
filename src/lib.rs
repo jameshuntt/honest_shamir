@@ -59,5 +59,5 @@ pub use threshold::Threshold;
 pub use rand_core;
 
 #[cfg(all(doctest, feature = "os-rng"))]
-#[doc = include_str!("../README.md")]
+#[doc = include_str!("../GUIDE.md")]
 mod readme_doctests {}
