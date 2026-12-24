@@ -1,0 +1,11 @@
+# Changelog
+
+## 0.1.2 (unreleased)
+
+- `refresh` and `refresh_with` leave the shares as they were when the generator fails halfway. Part
+  of each share was refreshed before, and copies of the old shares no longer combined with them.
+- `refresh` of fewer shares than the threshold requires is refused with `TooFewShares`. It returned
+  `Ok` and left shares from which the secret could not be rebuilt.
+- `TooFewShares` for an empty refresh names the threshold's own number; it said 2 for every
+  threshold.
+- A split that is given up because the generator failed zeroizes the shares it had begun.

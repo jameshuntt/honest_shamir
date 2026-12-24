@@ -37,6 +37,8 @@ for reproducible fixtures.
 - A `Threshold` needs `2 <= k <= n`. A 1-of-`n` split would hand the secret
   itself to every holder, so it is refused.
 - Share sets are checked for distinct, non-zero indexes and equal lengths.
+- `refresh` needs at least `k` shares, because fewer could never be combined
+  again. When it is refused, or the generator fails, the shares are unchanged.
 - Shares are **not** authenticated. A wrong or tampered share rebuilds a
   wrong secret without complaint. Keep a digest beside the shares, or let
   the AEAD tag on whatever the secret unlocks be the check.
@@ -48,6 +50,25 @@ for reproducible fixtures.
 The arithmetic does not branch on secret values: `honest::Gf256` multiplies
 by masks and shifts, and the Lagrange basis depends only on the share
 indexes, which are public.
+
+Refusals are `ShamirError`s that name the numbers:
+
+```rust
+use honest_shamir::{reconstruct, split, ShamirError, Threshold};
+
+let threshold = Threshold::new(3, 5).unwrap();
+let shares = split(b"the key to the archive", threshold).unwrap();
+
+let refused = reconstruct(&shares[..2], threshold).unwrap_err();
+assert_eq!(refused, ShamirError::TooFewShares { required: 3, provided: 2 });
+assert_eq!(refused.to_string(), "too few shares: 2 provided, 3 required");
+
+let twice = [shares[0].clone(), shares[0].clone(), shares[1].clone()];
+assert_eq!(reconstruct(&twice, threshold).unwrap_err().to_string(), "two shares carry index 1");
+```
+
+Two mistakes are **not** noticed and rebuild a wrong secret: shares of two
+different splits in one set, and a threshold lower than the one of the split.
 
 ## API
 

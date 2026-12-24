@@ -10,7 +10,7 @@ repository = "https://github.com/jameshuntt/honest_shamir"
 readme = "README.md"
 keywords = ["shamir", "secret-sharing", "threshold", "gf256", "no-std"]
 categories = ["cryptography", "no-std"]
-include = ["src/**", "tests/**", "examples/**", "Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE"]
+include = ["src/**", "tests/**", "examples/**", "Cargo.toml", "README.md", "CHANGELOG.md", "LICENSE-MIT", "LICENSE-APACHE"]
 
 [features]
 default = ["std", "os-rng"]
