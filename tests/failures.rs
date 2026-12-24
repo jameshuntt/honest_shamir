@@ -1,5 +1,8 @@
 //! What a failing generator and a wrong set of shares leave behind.
 
+mod freed;
+
+use freed::{freed_with_the_mark, MARK};
 use honest_shamir::rand_core::{SeedableRng, TryCryptoRng, TryRngCore};
 use honest_shamir::{reconstruct, refresh_with, split_with, ShamirError, Share, Threshold};
 use rand_chacha::ChaCha20Rng;
@@ -104,4 +107,37 @@ fn shares_of_two_splits_and_a_lower_threshold_rebuild_something_else_as_the_read
     let mixed = [one[0].clone(), one[1].clone(), two[2].clone()];
     assert_ne!(reconstruct(&mixed, t(3, 5)).unwrap(), b"secret");
     assert_ne!(reconstruct(&one, t(2, 5)).unwrap(), b"secret");
+}
+
+#[test]
+fn nothing_of_the_shares_or_the_secret_is_left_in_freed_memory() {
+    let secret: Vec<u8> = MARK.iter().chain(&[1, 2, 3, 4]).copied().collect();
+    // Random bytes of zero make every share equal to the secret, so each copy can be found.
+    let given_up = freed_with_the_mark(|| {
+        struct Zeros(usize);
+        impl TryRngCore for Zeros {
+            type Error = core::fmt::Error;
+            fn try_next_u32(&mut self) -> Result<u32, Self::Error> {
+                Ok(0)
+            }
+            fn try_next_u64(&mut self) -> Result<u64, Self::Error> {
+                Ok(0)
+            }
+            fn try_fill_bytes(&mut self, dst: &mut [u8]) -> Result<(), Self::Error> {
+                self.0 = self.0.checked_sub(1).ok_or(core::fmt::Error)?;
+                dst.fill(0);
+                Ok(())
+            }
+        }
+        impl TryCryptoRng for Zeros {}
+        assert_eq!(split_with(&secret, t(2, 3), &mut Zeros(10)), Err(ShamirError::Randomness));
+        let mut shares = split_with(&secret, t(2, 3), &mut Zeros(12)).unwrap();
+        assert_eq!(shares[2].bytes(), secret);
+        assert_eq!(refresh_with(&mut shares, t(2, 3), &mut Zeros(10)), Err(ShamirError::Randomness));
+        refresh_with(&mut shares, t(2, 3), &mut Zeros(12)).unwrap();
+        drop(shares.pop().unwrap().clone());
+        // A share that is refused is zeroized as well.
+        assert_eq!(Share::new(0, secret.clone()), Err(ShamirError::ZeroIndex));
+    });
+    assert_eq!(given_up, 0);
 }

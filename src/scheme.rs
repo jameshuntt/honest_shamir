@@ -15,7 +15,8 @@ use crate::{ShamirError, Share, Threshold};
 /// `required − 1` random coefficients above it. The coefficients live in a
 /// zeroizing buffer and are scrubbed when the split finishes. A generator
 /// that fails to produce bytes aborts the split with
-/// [`ShamirError::Randomness`]; no partial shares are returned.
+/// [`ShamirError::Randomness`]; no partial shares are returned, and the ones
+/// that were begun are zeroized.
 pub fn split_with<R: TryCryptoRng + ?Sized>(
     secret: &[u8],
     threshold: Threshold,
@@ -27,7 +28,8 @@ pub fn split_with<R: TryCryptoRng + ?Sized>(
     let required = usize::from(threshold.required());
     let total = usize::from(threshold.total());
 
-    let mut shares: Vec<Vec<u8>> = (0..total).map(|_| vec![0u8; secret.len()]).collect();
+    // Shares from the start, not plain buffers: a `Share` is zeroized when the split is given up.
+    let mut shares: Vec<Share> = (0..total).map(|i| Share::from_parts(x_of(i).0, vec![0u8; secret.len()])).collect();
     let mut coeffs: Zeroizing<Vec<Gf256>> = Zeroizing::new(vec![Gf256::ZERO; required]);
     let mut random: Zeroizing<Vec<u8>> = Zeroizing::new(vec![0u8; required - 1]);
 
@@ -37,12 +39,13 @@ pub fn split_with<R: TryCryptoRng + ?Sized>(
         for (coefficient, &r) in coeffs[1..].iter_mut().zip(random.iter()) {
             *coefficient = Gf256(r);
         }
-        for (i, share) in shares.iter_mut().enumerate() {
-            share[position] = evaluate(&coeffs, x_of(i)).0;
+        for share in shares.iter_mut() {
+            let x = Gf256(share.index());
+            share.bytes_mut()[position] = evaluate(&coeffs, x).0;
         }
     }
 
-    Ok(shares.into_iter().enumerate().map(|(i, bytes)| Share::from_parts(x_of(i).0, bytes)).collect())
+    Ok(shares)
 }
 
 /// [`split_with`] using the operating system's generator.
