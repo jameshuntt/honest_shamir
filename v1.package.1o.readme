@@ -15,4 +15,5 @@ readme {
   }
   limitation "Shares are not authenticated: a wrong share gives a wrong secret, and nothing says so."
   limitation "The secret passed in and the bytes given back are the caller's to clear; `classified_shamir` does it."
+  limitation "The feature `liaise` needs Rust 1.85, more than the package without it."
 }
