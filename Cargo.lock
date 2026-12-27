@@ -70,14 +70,14 @@ dependencies = [
 
 [[package]]
 name = "honest"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "zeroize",
 ]
 
 [[package]]
 name = "honest_shamir"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "honest",
  "liaise",

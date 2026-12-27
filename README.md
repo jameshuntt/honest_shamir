@@ -6,7 +6,7 @@ Shamir secret sharing over GF(2^8).
 | | |
 | --- | --- |
 | Kind | library |
-| Version | 0.1.1 |
+| Version | 0.1.2 |
 | Minimum Rust | 1.70 |
 | `no_std` | yes, needs `alloc` |
 | Unsafe code | forbidden: `#![forbid(unsafe_code)]` |
@@ -18,7 +18,7 @@ Shamir secret sharing over GF(2^8).
 
 ```toml
 [dependencies]
-honest_shamir = "0.1.1"
+honest_shamir = "0.1.2"
 ```
 
 ## Example

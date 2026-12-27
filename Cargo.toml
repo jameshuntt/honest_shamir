@@ -1,6 +1,6 @@
 [package]
 name = "honest_shamir"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2021"
 rust-version = "1.70"
 license = "MIT OR Apache-2.0"
@@ -22,7 +22,7 @@ os-rng = ["rand_core/os_rng"]
 liaise = ["dep:liaise"]
 
 [dependencies]
-honest = { version = "0.2.0", path = "../honest", default-features = false }
+honest = { version = "0.2.2", path = "../honest", default-features = false }
 rand_core = "0.9"
 zeroize = "1.8"
 liaise = { version = "0.2.5", default-features = false, optional = true }

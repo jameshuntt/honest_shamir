@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.2 (unreleased)
+## 0.1.2 (2026-12-27)
 
 - `refresh` and `refresh_with` leave the shares as they were when the generator fails halfway. Part
   of each share was refreshed before, and copies of the old shares no longer combined with them.
